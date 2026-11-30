@@ -21,7 +21,17 @@ The original uses a Stop hook plus a separate background model. Claude Code desk
 1. A `UserPromptSubmit` hook injects the naming rules into the current conversation's main agent at suitable turns.
 2. The main agent decides whether the title needs updating and, if so, calls the desktop app's `set_session_title` silently.
 
-When it fires: during the first 3 turns, while the title is not yet in `emoji subject｜goal` form (the full rules are injected once; later turns get a one-line reminder). After that, a short review falls due every 8th turn and waits for a light turn (a prompt of 20 characters or fewer, such as "continue"), forced after 3 more turns at most. A title that already complies is left alone. The injected text asks the agent to finish your request first and only then consider the title.
+When it fires: during the first 3 turns, while the title is not yet in `emoji subject｜goal` form. After that, a short review falls due every 8th turn. A title that already complies is left alone. The 20 category emoji (development, content, business, other) live in `hooks/naming_rules.md`; edit that file and reinstall to use your own.
+
+### Staying out of your way
+
+Naming is a side task, so it is kept from pulling the main agent off your request:
+
+- **Your request first**: the injected text tells the agent to finish your request completely and only then, before ending the turn, consider the title, without mentioning it to you.
+- **Full rules once**: only the first injection in the opening 3 turns carries the full rules; later turns get a one-line reminder.
+- **Reviews wait for a quiet turn**: the 8-turn review waits for a light turn (a prompt of 20 characters or fewer, such as "continue"), forced after 3 more turns at most.
+- **Compliant titles are left alone**: nothing happens while the title complies and the main thread is unchanged; commits, pushes, tests and quick debugging do not count as a new thread.
+- **Top-level sessions only**: forked, spawned and /btw side-question sessions are never injected.
 
 Trade-offs: a few extra main-model tokens per injection, plus one extra tool call when a rename happens. There is no separate model, usage ledger, or idle-session archiving.
 

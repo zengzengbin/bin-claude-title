@@ -3,7 +3,7 @@
 desktop session title (via mcp__ccd_session_mgmt__set_session_title).
 Pause: create ~/.claude/hooks/bin-title/paused ; pin a session: create state/<sid>.pinned
 Log: state/inject.log (JSON lines, rotated to inject.log.1 past LOG_MAX bytes)"""
-import glob, json, os, sys, time
+import glob, json, os, re, sys, time
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 STATE = os.path.join(BASE, "state")
@@ -13,6 +13,8 @@ STATE_TTL = 30 * 86400      # per-session counters idle this long are pruned
 EVERY = 8                   # periodic review interval (turns)
 GRACE = 3                   # wait at most this many turns for a light turn
 LIGHT = 20                  # a prompt this short (chars) counts as a light turn
+# "emoji subject｜goal": emoji run, one space, exactly one full-width bar with no spaces around it
+TITLE_RE = re.compile(r"^[^\s\w｜]+ [^\s｜][^｜]*(?<!\s)｜(?!\s)[^｜]+$")
 
 SHORT = ("[话题自动命名 · 静默任务] 先完整处理本轮用户请求，全部完成后再做这件事：当前标题：{title}。"
          "仅当用户已明确转向新主线、或标题与主线明显不符时，才用 mcp__ccd_session_mgmt__set_session_title"
@@ -82,7 +84,7 @@ def main():
     if n == 1:
         prune_state()
     title = info.get("title") or ""
-    formatted = "｜" in title
+    formatted = bool(TITLE_RE.match(title))
     light = len((data.get("prompt") or "").strip()) <= LIGHT
 
     kind = None
