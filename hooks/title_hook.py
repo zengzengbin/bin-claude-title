@@ -12,6 +12,7 @@ LOG_MAX = 256 * 1024        # rotate past this size; at most two files (~512 KB)
 STATE_TTL = 30 * 86400      # per-session counters idle this long are pruned
 EVERY = 8                   # periodic review interval (turns)
 GRACE = 3                   # wait at most this many turns for a light turn
+MAX_FULL = 3                # full-rules injections per session (1 early + 2 periodic); then short retries only
 LIGHT = 20                  # a prompt this short (chars) counts as a light turn
 # "emoji subject｜goal": emoji run, one space, exactly one full-width bar with no spaces around it
 TITLE_RE = re.compile(r"^[^\s\w｜]+ [^\s｜][^｜]*(?<!\s)｜(?!\s)[^｜]+$")
@@ -97,13 +98,14 @@ def main():
         due = st.get("due")
         # periodic review waits for a light turn (e.g. "继续"), forced after GRACE turns
         if due is not None and (light or n - due >= GRACE):
-            kind = "review" if formatted else "full"
+            kind = "review" if formatted else ("full" if st.get("nfull", 0) < MAX_FULL else "retry")
             st["due"] = None
 
     if kind == "full":
         with open(os.path.join(BASE, "naming_rules.md"), encoding="utf-8") as f:
             rules = f.read().replace("{title}", title or "（未知）")
         st["full"] = True
+        st["nfull"] = st.get("nfull", 0) + 1
     elif kind == "retry":
         rules = RETRY.replace("{title}", title or "（未知）")
     elif kind == "review":
