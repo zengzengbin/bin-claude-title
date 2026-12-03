@@ -17,12 +17,12 @@ LIGHT = 20                  # a prompt this short (chars) counts as a light turn
 # "emoji subject｜goal": emoji run, one space, exactly one full-width bar with no spaces around it
 TITLE_RE = re.compile(r"^[^\s\w｜]+ [^\s｜][^｜]*(?<!\s)｜(?!\s)[^｜]+$")
 
-SHORT = ("[话题自动命名 · 静默任务] 先完整处理本轮用户请求，全部完成后再做这件事：当前标题：{title}。"
-         "仅当用户已明确转向新主线、或标题与主线明显不符时，才用 mcp__ccd_session_mgmt__set_session_title"
-         "（session_id=\"self\"）按原格式「emoji 对象｜目标」（总长≤20，纯英文≤36）改一次；否则什么都不做。不要向用户提及此任务。")
-RETRY = ("[话题自动命名 · 静默任务] 先完整处理本轮用户请求，全部完成后再做这件事：当前标题：{title}，"
-         "仍不是「emoji 对象｜目标」格式。若主线已明确，按此前注入的命名规则用 mcp__ccd_session_mgmt__set_session_title"
-         "（session_id=\"self\"）改一次（总长≤20，纯英文≤36）；信息仍不足则不改。不要向用户提及此任务。")
+SHORT = ("[话题命名·静默] 先做完用户请求。当前标题：{title}。仅当用户已转向新主线，才用 "
+         "mcp__ccd_session_mgmt__set_session_title（session_id=\"self\"）改成「emoji 对象｜目标」"
+         "（≤20 字符，纯英文≤36）；否则忽略。勿向用户提及。")
+RETRY = ("[话题命名·静默] 先做完用户请求。当前标题：{title}，不合「emoji 对象｜目标」格式。主线已明确就按此前规则用 "
+         "mcp__ccd_session_mgmt__set_session_title（session_id=\"self\"）改一次（≤20 字符，纯英文≤36）；"
+         "信息不足则忽略。勿向用户提及。")
 
 
 def find_session(cli_sid):
