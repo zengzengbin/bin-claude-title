@@ -61,7 +61,8 @@ def log(sid, n, kind, chars):
 
 def main():
     try:
-        data = json.load(sys.stdin)
+        # decode raw bytes as UTF-8: Windows' default stdin codec (GBK) mangles CJK prompts
+        data = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
     except Exception:
         return
     sid = data.get("session_id")
