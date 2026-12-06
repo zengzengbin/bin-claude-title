@@ -14,6 +14,8 @@ EVERY = 8                   # periodic review interval (turns)
 GRACE = 3                   # wait at most this many turns for a light turn
 MAX_FULL = 3                # full-rules injections per session (1 early + 2 periodic); then short retries only
 LIGHT = 20                  # a prompt this short (chars) counts as a light turn
+FIND_POLLS = 10             # wait up to FIND_POLLS * FIND_DELAY s for a missing desktop record
+FIND_DELAY = 0.1
 # "emoji subject｜goal": emoji run, one space, exactly one full-width bar with no spaces around it
 TITLE_RE = re.compile(r"^[^\s\w｜]+ [^\s｜][^｜]*(?<!\s)｜(?!\s)[^｜]+$")
 
@@ -25,16 +27,47 @@ RETRY = ("[话题命名·静默] 先做完用户请求。当前标题：{title}�
          "信息不足则忽略。勿向用户提及。")
 
 
-def find_session(cli_sid):
+def load(p):
+    try:
+        with open(p, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def find_session(cli_sid, host_sid):
     root = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Claude-Data")
-    for p in glob.glob(os.path.join(root, "*", "claude-code-sessions", "*", "*", "local_*.json")):
+    pattern = os.path.join(root, "*", "claude-code-sessions", "*", "*", "%s.json")
+    if host_sid:
+        # the desktop app names its record directly; cliSessionId may still be unset on the
+        # first turn. A different cliSessionId means a child process inherited the variable.
+        paths = glob.glob(pattern % glob.escape(host_sid))
+        for _ in range(FIND_POLLS):     # a brand-new record may not be on disk yet
+            if paths:
+                break
+            time.sleep(FIND_DELAY)
+            paths = glob.glob(pattern % glob.escape(host_sid))
+        if not paths:
+            log(cli_sid, 0, "miss", 0)
+        for p in paths:
+            d = load(p)
+            if d.get("cliSessionId") in (None, cli_sid):
+                return d
+        return {}
+    # older desktop builds without the variable: scan every record (~0.1 s)
+    for p in glob.glob(pattern % "local_*"):
         try:
             with open(p, encoding="utf-8") as f:
-                d = json.load(f)
-        except Exception:
+                text = f.read()
+        except OSError:
             continue
-        if d.get("cliSessionId") == cli_sid:
-            return d
+        if cli_sid in text:
+            try:
+                d = json.loads(text)
+            except ValueError:
+                continue
+            if d.get("cliSessionId") == cli_sid:
+                return d
     return {}
 
 
@@ -50,6 +83,7 @@ def prune_state():
 
 def log(sid, n, kind, chars):
     try:
+        os.makedirs(STATE, exist_ok=True)
         if os.path.exists(LOG) and os.path.getsize(LOG) > LOG_MAX:
             os.replace(LOG, LOG + ".1")
         rec = {"t": time.strftime("%Y-%m-%d %H:%M:%S"), "sid": sid, "n": n, "kind": kind, "chars": chars}
@@ -70,7 +104,9 @@ def main():
         return
     if os.path.exists(os.path.join(BASE, "paused")) or os.path.exists(os.path.join(STATE, sid + ".pinned")):
         return
-    info = find_session(sid)
+    host_sid = os.environ.get("CLAUDE_CODE_HOST_SESSION_ID", "")
+    host_sid = host_sid if host_sid.startswith("local_") else ""
+    info = find_session(sid, host_sid)
     # whitelist: only top-level desktop sessions. Unknown (no session file: headless/subagent)
     # and branch/side-chat sessions (forked / spawned / btw) are skipped.
     if not info or any(k in info for k in ("forkedFromSessionId", "spawnedFrom", "btwLoweredFrom")):

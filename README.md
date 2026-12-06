@@ -51,7 +51,7 @@ The installer copies the files to `~/.claude/hooks/bin-title/` and registers the
 
 - Pause: create the file `~/.claude/hooks/bin-title/paused`; delete it to resume.
 - Pin a session's title: create `~/.claude/hooks/bin-title/state/<session-id>.pinned`.
-- Injection log: `~/.claude/hooks/bin-title/state/inject.log`, one JSON line per injection (time, session, turn, kind `full`/`retry`/`review`, characters). Past 256 KB it is rotated to `inject.log.1` (overwriting the older one), so at most about 512 KB is kept. Per-session counters idle for 30 days are pruned.
+- Injection log: `~/.claude/hooks/bin-title/state/inject.log`, one JSON line per injection (time, session, turn, kind `full`/`retry`/`review`, characters; `miss` means the desktop session record could not be found). Past 256 KB it is rotated to `inject.log.1` (overwriting the older one), so at most about 512 KB is kept. Per-session counters idle for 30 days are pruned.
 
 ## Known limitations
 

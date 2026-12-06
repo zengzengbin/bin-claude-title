@@ -51,7 +51,7 @@ python install.py
 
 - 暂停：创建 `~/.claude/hooks/bin-title/paused` 文件；删除即恢复。
 - 固定某个话题：创建 `~/.claude/hooks/bin-title/state/<会话ID>.pinned`。
-- 注入日志：`~/.claude/hooks/bin-title/state/inject.log`，每次注入一行 JSON（时间、会话、轮次、类型 `full`/`retry`/`review`、字数）。超过 256 KB 时轮转为 `inject.log.1`（覆盖旧的那份），最多保留约 512 KB。闲置 30 天的会话计数会被清理。
+- 注入日志：`~/.claude/hooks/bin-title/state/inject.log`，每次注入一行 JSON（时间、会话、轮次、类型 `full`/`retry`/`review`、字数；`miss` 表示没找到桌面端会话记录）。超过 256 KB 时轮转为 `inject.log.1`（覆盖旧的那份），最多保留约 512 KB。闲置 30 天的会话计数会被清理。
 
 ## 已知限制
 
