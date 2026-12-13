@@ -19,11 +19,11 @@ FIND_DELAY = 0.1
 # "emoji subject｜goal": emoji run, one space, exactly one full-width bar with no spaces around it
 TITLE_RE = re.compile(r"^[^\s\w｜]+ [^\s｜][^｜]*(?<!\s)｜(?!\s)[^｜]+$")
 
-SHORT = ("[话题命名·静默] 先做完用户请求。当前标题：{title}。仅当用户已转向新主线，才用 "
+SHORT = ("[话题命名·静默] 先规划好用户请求。当前标题：{title}。仅当用户已转向新主线，才用 "
          "mcp__ccd_session_mgmt__set_session_title（session_id=\"self\"）改成「emoji 对象｜目标」"
-         "（≤20 字符，纯英文≤36）；否则忽略。勿向用户提及。")
-RETRY = ("[话题命名·静默] 先做完用户请求。当前标题：{title}，不合「emoji 对象｜目标」格式。主线已明确就按此前规则用 "
-         "mcp__ccd_session_mgmt__set_session_title（session_id=\"self\"）改一次（≤20 字符，纯英文≤36）；"
+         "（≤20 字符，纯英文≤36），与本轮其他工具调用并行；否则忽略。勿向用户提及。")
+RETRY = ("[话题命名·静默] 先规划好用户请求。当前标题：{title}，不合「emoji 对象｜目标」格式。主线已明确就按此前规则用 "
+         "mcp__ccd_session_mgmt__set_session_title（session_id=\"self\"）改一次（≤20 字符，纯英文≤36），与本轮其他工具调用并行；"
          "信息不足则忽略。勿向用户提及。")
 
 
@@ -33,6 +33,21 @@ def load(p):
             return json.load(f)
     except Exception:
         return {}
+
+
+def shown(title):
+    """Title as quoted to the agent; a near miss also says which part of the format is wrong."""
+    if "｜" not in title or TITLE_RE.match(title):
+        return title
+    if title.count("｜") > 1:
+        why = "只能有一个｜"
+    elif re.search(r"\s｜|｜\s", title):
+        why = "｜两侧不能有空格"
+    elif re.match(r"[^\s\w｜]+\w", title):
+        why = "emoji 后缺一个空格"
+    else:
+        why = "须为 emoji＋一个空格＋对象｜目标"
+    return f"{title}（格式不合：{why}）"
 
 
 def find_session(cli_sid, host_sid):
@@ -111,6 +126,9 @@ def main():
     # and branch/side-chat sessions (forked / spawned / btw) are skipped.
     if not info or any(k in info for k in ("forkedFromSessionId", "spawnedFrom", "btwLoweredFrom")):
         return
+    # named by hand: leave it alone (the app would also ask the user to approve any change)
+    if info.get("titleSource") == "user":
+        return
     os.makedirs(STATE, exist_ok=True)
     sp = os.path.join(STATE, sid + ".json")
     try:
@@ -140,11 +158,11 @@ def main():
 
     if kind == "full":
         with open(os.path.join(BASE, "naming_rules.md"), encoding="utf-8") as f:
-            rules = f.read().replace("{title}", title or "（未知）")
+            rules = f.read().replace("{title}", shown(title) or "（未知）")
         st["full"] = True
         st["nfull"] = st.get("nfull", 0) + 1
     elif kind == "retry":
-        rules = RETRY.replace("{title}", title or "（未知）")
+        rules = RETRY.replace("{title}", shown(title) or "（未知）")
     elif kind == "review":
         rules = SHORT.replace("{title}", title)
 

@@ -27,10 +27,12 @@ When it fires: during the first 3 turns, while the title is not yet in `emoji su
 
 Naming is a side task, so it is kept from pulling the main agent off your request:
 
-- **Your request first**: the injected text tells the agent to finish your request completely and only then, before ending the turn, consider the title, without mentioning it to you.
+- **Your request first**: the injected text tells the agent to plan your request first and only then consider the title, without mentioning it to you.
+- **Renames piggyback**: a rename runs in parallel with the turn's other tool calls where possible, instead of as a separate call at the end.
 - **Full rules once**: only the first injection in the opening 3 turns carries the full rules; later turns get a one-line reminder.
 - **Reviews wait for a quiet turn**: the 8-turn review waits for a light turn (a prompt of 20 characters or fewer, such as "continue"), forced after 3 more turns at most.
 - **Compliant titles are left alone**: nothing happens while the title complies and the main thread is unchanged; commits, pushes, tests and quick debugging do not count as a new thread.
+- **Your own titles are kept**: once you rename a session by hand, nothing more is injected there; ask the agent to rename it once to resume.
 - **Top-level sessions only**: forked, spawned and /btw side-question sessions are never injected.
 
 Trade-offs: a few extra main-model tokens per injection, plus one extra tool call when a rename happens. There is no separate model, usage ledger, or idle-session archiving.
